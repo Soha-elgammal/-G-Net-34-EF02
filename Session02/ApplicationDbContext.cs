@@ -19,36 +19,62 @@ namespace Session02
         public DbSet<Student> Students { get; set; }
         public DbSet<Course> Courses { get; set; }
         public DbSet<Car> Cars { get; set; }
+        public DbSet<Employee> Employees { get; set; }
+        public DbSet<Organizer> Organizers { get; set; }
+        public DbSet<OrganizerProfile> OrganizerProfiles { get; set; }
+        public DbSet<Event> Events { get; set; }
+        public DbSet<Attendee> Attendees { get; set; }
+        public DbSet<Badge> Badges { get; set; }
+        public DbSet<Registration> Registrations { get; set; }
+
         #endregion
         #region FluentAPIS
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            //modelBuilder.Entity<Employee>().Property(E => E.Name)
-            //     .HasColumnType("varchar")
-            //     .HasMaxLength(200)
-            //     .HasColumnName("EmployeeName");
-            //----------------------------
-            modelBuilder.Entity<Employee>(entity =>
-            {
-                entity.ToTable("Employees").HasKey(E => E.Id);
-                entity.Property(E => E.Name)
-                 .HasColumnType("varchar")
-                 .HasMaxLength(200)
-                 .HasColumnName("EmployeeName");
+            
+            modelBuilder.Entity<Organizer>()
+                .HasOne(o => o.Profile)
+                .WithOne(p => p.Organizer)
+                .HasForeignKey<OrganizerProfile>(p => p.OrganizerId)
+                .IsRequired();
 
-                entity.Property(E => E.Address).HasMaxLength(300);
+           
+            modelBuilder.Entity<Event>()
+                .HasOne(e => e.Organizer)
+                .WithMany(o => o.Events)
+                .HasForeignKey(e => e.OrganizerId);
 
-                entity.Property(E => E.Salary).HasColumnType("decimal(9,2)");
+           
+            modelBuilder.Entity<Attendee>()
+                .HasOne(a => a.Badge)
+                .WithOne(b => b.Attendee)
+                .HasForeignKey<Badge>(b => b.AttendeeId);
 
-            });
-            modelBuilder.ApplyConfiguration<Course>(new CourseConfigurations());
-            #region One To One RelationShip
-            //modelBuilder.Entity<Employee>()
-            //    .HasOne<Car>(E => E.EmployeeCar)
-            //    .WithOne(C => C.CarOwner)
-            //    .HasForeignKey<Car>(C => C.EmployeeId)
-            //    .OnDelete(DeleteBehavior.Restrict);
-            #endregion
+            modelBuilder.Entity<Badge>()
+                .HasKey(b => b.Id);
+
+            modelBuilder.Entity<Badge>()
+                .Property(b => b.Id)
+                .HasDefaultValueSql("NEWID()");
+
+            
+            modelBuilder.Entity<Registration>()
+                .HasKey(r => new { r.AttendeeId, r.EventId });
+
+            modelBuilder.Entity<Registration>()
+                .HasOne(r => r.Attendee)
+                .WithMany(a => a.Registrations)
+                .HasForeignKey(r => r.AttendeeId);
+
+            modelBuilder.Entity<Registration>()
+                .HasOne(r => r.Event)
+                .WithMany(e => e.Registrations)
+                .HasForeignKey(r => r.EventId);
+
+            modelBuilder.Entity<Attendee>()
+                .HasOne(a => a.Address)
+                .WithMany()
+                .HasForeignKey("AddressId");
         }
         #endregion
     }
